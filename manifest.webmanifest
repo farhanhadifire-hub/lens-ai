@@ -1,10 +1,10 @@
 {
- "name":"LENS AI Camera",
+ "name":"LENS AI — Aqua Camera",
  "short_name":"LENS AI",
  "start_url":"./",
  "display":"standalone",
- "background_color":"#080a0f",
- "theme_color":"#080a0f",
+ "background_color":"#071923",
+ "theme_color":"#0b3442",
  "orientation":"portrait",
  "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

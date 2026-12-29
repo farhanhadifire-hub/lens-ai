@@ -8,6 +8,7 @@ function closeDrawer(){$('drawer').classList.remove('open');$('backdrop').classL
 $('closeDrawer').onclick=closeDrawer;$('backdrop').onclick=closeDrawer;
 async function startCamera(){
  try{
+  if(stream && stream.getVideoTracks().some(t=>t.readyState==='live')){video.srcObject=stream;await video.play().catch(()=>{});$('status').textContent='LIVE VIEW';$('hint').style.display='none';resizeCanvas();return;}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});
   video.srcObject=stream;await video.play();video.classList.toggle('mirror',facing==='user');
@@ -21,7 +22,7 @@ async function switchCamera(){facing=facing==='environment'?'user':'environment'
 $('flipBtn').onclick=switchCamera;$('flipBottom').onclick=switchCamera;
 function applyGrid(g){grid=g;$('guideLayer').className='guide-layer'+(g==='thirds'?' grid3':g==='four'?' grid4':g==='square'?' square':g==='golden'?' golden':'');$('gridBtn').classList.toggle('on',g!=='off');$('gridBtn').querySelector('small').textContent=g==='off'?'Grid off':g==='thirds'?'3×3 grid':g==='four'?'4×4 grid':g==='square'?'Centre':'Golden';}
 function setRatio(r){ratio=r;$('ratioReadout').textContent=r;$('ratioBtn').querySelector('small').textContent=r;toast('Aspect ratio '+r)}
-function setZoom(z){zoom=z;const track=stream?.getVideoTracks()[0],caps=track?.getCapabilities?.();if(caps?.zoom){const v=Math.max(caps.zoom.min,Math.min(caps.zoom.max,z));track.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{});}else{video.style.transform=facing==='user'?`scaleX(-1) scale(${z})`:`scale(${z})`;} $('zoomReadout').textContent=z.toFixed(1)+'×';state.zoom=z;updateZoomButtons()}
+function setZoom(z){zoom=z;const track=stream?.getVideoTracks()[0],caps=track?.getCapabilities?.();if(caps?.zoom){const v=Math.max(caps.zoom.min,Math.min(caps.zoom.max,z));track.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{});}else{video.style.setProperty('--zoom',z);} $('zoomReadout').textContent=z.toFixed(1)+'×';state.zoom=z;updateZoomButtons()}
 function updateZoomButtons(){document.querySelectorAll('[data-zoom]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.zoom)===zoom))}
 async function setTorch(){const track=stream?.getVideoTracks()[0],caps=track?.getCapabilities?.();if(!caps?.torch){toast('Torch control is not available on this camera');return}torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});$('flashBtn').classList.toggle('on',torch);$('flashBtn').querySelector('small').textContent=torch?'Torch on':'Flash off'}catch{toast('Torch unavailable')}}
 $('flashBtn').onclick=setTorch;
@@ -53,18 +54,21 @@ async function detect(){if(!aiOn||!model)return;try{if(video.readyState>=2){cons
 function drawPrediction(p){const w=overlay.clientWidth,h=overlay.clientHeight;ctx.clearRect(0,0,w,h);if(!p)return;const sx=w/video.videoWidth,sy=h/video.videoHeight;let [x,y,bw,bh]=p.bbox.map((v,i)=>v*(i%2===0?sx:sy));if(facing==='user')x=w-x-bw;ctx.strokeStyle='#ffe36c';ctx.lineWidth=2.5;ctx.strokeRect(x,y,bw,bh);ctx.fillStyle='#ffe36c';ctx.font='bold 12px -apple-system';const label=`${p.class} · ${Math.round(p.score*100)}%`;const tw=ctx.measureText(label).width+16;ctx.fillRect(x,Math.max(4,y-27),tw,23);ctx.fillStyle='#16150b';ctx.fillText(label,x+8,Math.max(4,y-27)+16);const area=(bw*bh)/(w*h);$('hint').style.display='block';$('hint').textContent=area<.12?'Try moving closer to your subject':area>.65?'Try stepping back to include more space':'Subject found — check the background and framing';}
 
 let levelOn=false,mirrorOn=false,photoStyle='Natural',orientationHandler=null;
-function toggleLevel(){
+async function toggleLevel(){
  levelOn=!levelOn;
  let el=document.getElementById('levelOverlay');
  if(levelOn&&!el){el=document.createElement('div');el.id='levelOverlay';el.innerHTML='<div class="level-line"></div><div class="level-dot"></div><span class="level-label">LEVEL</span>';$('viewfinder').appendChild(el)}
  if(el)el.style.display=levelOn?'block':'none';
  if(levelOn){
+  if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+   try{const permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted'){levelOn=false;if(el)el.style.display='none';toast('Motion permission was not granted');return}}catch{levelOn=false;if(el)el.style.display='none';toast('Horizon level permission unavailable');return}
+  }
   orientationHandler=e=>{const a=Number(e.gamma||0);const line=document.querySelector('.level-line');if(line)line.style.transform=`translate(-50%,-50%) rotate(${Math.max(-45,Math.min(45,a))}deg)`;const label=document.querySelector('.level-label');if(label)label.textContent=Math.abs(a)<2?'LEVEL':`${Math.abs(a).toFixed(0)}°`};
   window.addEventListener('deviceorientation',orientationHandler);
   toast('Horizon level enabled');
  }else{window.removeEventListener('deviceorientation',orientationHandler);toast('Horizon level off')}
 }
-function toggleMirror(){mirrorOn=!mirrorOn;video.classList.toggle('mirror',mirrorOn||(facing==='user'));toast(mirrorOn?'Mirror preview enabled':'Mirror preview disabled')}
+function toggleMirror(){mirrorOn=!mirrorOn;video.classList.toggle('mirror',mirrorOn);toast(mirrorOn?'Mirror preview enabled':'Mirror preview disabled')}
 async function burstCapture(){if(!stream)return;toast('Burst capture starting');for(let i=0;i<3;i++){capture();await new Promise(r=>setTimeout(r,350))}}
 function openStyles(){
  drawer('Photo styles',`<div class="feature-grid">${[['Natural','◉','True-to-life colour'],['Vivid','✦','Brighter colour and contrast'],['Warm','☀','Golden warm tone'],['Cool','❄','Cool blue atmosphere'],['Mono','◐','Black and white']].map(x=>`<button class="feature ${photoStyle===x[0]?'active':''}" data-style="${x[0]}"><div class="feature-art">${x[1]}</div><div class="feature-copy"><strong>${x[0]}</strong><small>${x[2]}</small></div></button>`).join('')}</div><small style="display:block;color:#b9d9e4;margin-top:12px">Styles affect the live preview and the saved still photo.</small>`);
@@ -74,3 +78,11 @@ $('drawerContent').addEventListener('click',e=>{const s=e.target.closest('[data-
 $('menuBtn').onclick=showStudio;
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 startCamera();
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible' && (!stream || stream.getVideoTracks().every(t=>t.readyState!=='live'))){
+  startCamera();
+ }
+});
+window.addEventListener('pageshow',()=>{
+ if(!stream || stream.getVideoTracks().every(t=>t.readyState!=='live')) startCamera();
+});

@@ -1,10 +1,17 @@
 {
- "name":"LENS AI — Aqua Camera",
- "short_name":"LENS AI",
- "start_url":"./",
- "display":"standalone",
- "background_color":"#071923",
- "theme_color":"#0b3442",
- "orientation":"portrait",
- "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "name": "LENS AI \u2014 Glass Camera v6",
+  "short_name": "LENS AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#031b2b",
+  "theme_color": "#087da0",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

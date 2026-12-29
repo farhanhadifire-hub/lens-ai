@@ -1,16 +1,10 @@
 {
-  "name": "LENS AI Photo Director",
-  "short_name": "LENS AI",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#090b10",
-  "theme_color": "#090b10",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+ "name":"LENS AI Camera",
+ "short_name":"LENS AI",
+ "start_url":"./",
+ "display":"standalone",
+ "background_color":"#080a0f",
+ "theme_color":"#080a0f",
+ "orientation":"portrait",
+ "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

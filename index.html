@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>LENS AI — Photo Director</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101114;color:#f5f5f7}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);max-width:680px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 14px}h1{font-size:22px;letter-spacing:2px;margin:0}small{color:#a6a7ad}
+.pill{border:1px solid #41434a;border-radius:99px;padding:7px 11px;font-size:12px;color:#c8c9ce}
+.camera{position:relative;background:#202126;border-radius:22px;overflow:hidden;aspect-ratio:3/4;max-height:58vh;margin:auto}
+video{width:100%;height:100%;object-fit:cover;display:block}.grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent 33.1%,#ffffff55 33.3%,transparent 33.6%,transparent 66.4%,#ffffff55 66.6%,transparent 66.9%),linear-gradient(to bottom,transparent 33.1%,#ffffff55 33.3%,transparent 33.6%,transparent 66.4%,#ffffff55 66.6%,transparent 66.9%)}
+.status{position:absolute;left:12px;top:12px;background:#0009;padding:8px 11px;border-radius:99px;font-size:12px}
+.controls{display:flex;gap:10px;margin:14px 0}.btn{flex:1;border:0;border-radius:14px;padding:15px 10px;font-size:15px;font-weight:650;background:#f1f1f3;color:#17181b}.btn.secondary{background:#292b31;color:#f4f4f6;border:1px solid #41434a}.btn:disabled{opacity:.45}
+.panel{background:#1b1c21;border:1px solid #303138;border-radius:18px;padding:16px;margin:12px 0}.panel h2{font-size:15px;margin:0 0 8px}.advice{font-size:15px;line-height:1.45;margin:0}.muted{color:#a6a7ad;font-size:12px;line-height:1.45}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{background:#292b31;border-radius:9px;padding:7px 9px;font-size:12px;color:#ddd}
+#preview{display:none;width:100%;border-radius:14px;margin-top:10px}.footer{text-align:center;padding:12px 0 22px;color:#85868e;font-size:11px}
+</style>
+</head>
+<body>
+<header><div><h1>LENS AI</h1><small>YOUR POCKET PHOTO DIRECTOR</small></div><span class="pill" id="mode">READY</span></header>
+<main>
+<div class="camera"><video id="video" autoplay playsinline muted></video><div class="grid"></div><div class="status" id="cameraStatus">Camera not started</div></div>
+<div class="controls"><button class="btn" id="start">Open camera</button><button class="btn secondary" id="scan" disabled>Deep Scan</button></div>
+<div class="panel"><h2>Director's advice</h2><p class="advice" id="advice">Open the camera and point it at a scene. LENS AI will check the image and suggest a way to frame it.</p><div class="chips" id="chips"><span class="chip">Rule of thirds</span><span class="chip">Light</span><span class="chip">Balance</span></div></div>
+<div class="panel"><h2>Try this shot</h2><p class="advice" id="shot">Look for a clear subject, then move slightly until the background feels uncluttered.</p><p class="muted" id="detail">Live guidance checks basic visual cues on your device. It does not upload camera footage.</p></div>
+<canvas id="canvas" hidden></canvas><img id="preview" alt="Captured photo preview">
+</main><div class="footer">On-device guidance · No account · No API key</div>
+<script src="app.js"></script>
+</body></html>

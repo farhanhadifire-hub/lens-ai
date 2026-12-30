@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="LENS AI">
 <meta name="theme-color" content="#04365a">
-<title>LENS AI V7</title>
+<title>LENS AI V8</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -187,12 +187,39 @@ h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ice)
 /* Reduced motion */
 .clean #coach,.clean #tags,.clean #warn,.clean .pill em,.clean #brand small{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* v8 glass */
+.glass,.tile,#coach,#expBar,#dock,#sheet,#dir,.chip,#modes,.zoom{-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+.glass,.tile,.zoom{border:1px solid rgba(255,255,255,.22);background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 45%,rgba(120,220,255,.16));box-shadow:inset 1px 1px 1px rgba(255,255,255,.65),inset -1px -1px 1px rgba(255,255,255,.25),0 8px 24px rgba(0,0,0,.28)}
+.glass.on,.tile.on,.zoom.on{background:rgba(225,252,255,.9);color:#05324a}
+#coach,#expBar,#dock,#sheet,#dir{background:linear-gradient(160deg,rgba(60,130,165,.38),rgba(4,24,44,.66));border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 12px 36px rgba(0,0,0,.35)}
+#coach::after{display:none}
+button{touch-action:manipulation;transition:transform .45s cubic-bezier(.3,1.8,.45,1),background .35s,color .35s,opacity .3s}
+button.press{transform:scale(.9)!important;transition-duration:.08s}
+.ripple{position:fixed;width:20px;height:20px;margin:-10px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none;z-index:80}
+.pill,.chip,.zoom{flex-shrink:1}.pill{min-width:0;flex:1}
+#tags{pointer-events:none}#tags>*{pointer-events:auto}
+#modes{touch-action:none}.mode{font-size:10px;letter-spacing:.03em}
+#zoomRow{touch-action:none}
+#sheet{touch-action:pan-y}
+#tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;transition:background .5s}
+#cam{transition:transform .7s cubic-bezier(.22,1,.36,1),filter .5s}
+#dir{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 136px);z-index:9;border-radius:24px;padding:12px;opacity:0;visibility:hidden;transform:scale(.7) translateY(-30px);transition:.55s cubic-bezier(.22,1.3,.36,1)}
+#dir.on{opacity:1;visibility:visible;transform:none}
+body.direct #coach{display:none}
+#dirRow{display:flex;gap:8px}
+#want{flex:1;min-width:0;font:16px inherit;color:#fff;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:9px 12px;-webkit-user-select:text;user-select:text}
+#dirRow button{padding:0 16px;border-radius:14px;font-weight:700}
+#dirMsg{margin:9px 2px 0;font-size:13px;line-height:1.35}
+.fchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0}.fchips .glass{padding:9px 14px;border-radius:99px;font-size:12px;flex:none}
+select{font:16px inherit;color:#fff;background:#0a3450;border:1px solid #5ab;border-radius:10px;padding:6px}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage">
     <div id="camWrap"><video id="cam" playsinline muted autoplay></video></div>
+    <div id="tint"></div>
     <svg id="guides"></svg>
     <canvas id="aiLayer"></canvas>
     <div id="level"></div>
@@ -223,6 +250,7 @@ h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ice)
     <div class="ctext"><small>AI DIRECTOR</small><p id="coachTip">Starting…</p><div id="coachSeen"></div></div>
   </section>
 
+  <div id="dir"><div id="dirRow"><input id="want" placeholder="Night photo, focus on the LED lights" aria-label="Describe your photo" enterkeyhint="go"><button class="glass" id="go">Set up</button></div><p id="dirMsg">Describe the photo you want, or leave it blank and I’ll judge the scene.</p></div>
   <div id="expBar"><span data-icon="sun"></span><input id="ev" type="range" min="-2" max="2" step="0.1" value="0" aria-label="Exposure"><b id="evVal">0.0</b></div>
   <div id="tags"></div>
 
@@ -237,6 +265,7 @@ h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ice)
     <div id="modes">
       <i id="modeInd"></i>
       <button class="mode on" data-mode="PHOTO">Photo</button>
+      <button class="mode" data-mode="DIRECT">AI Auto</button>
       <button class="mode" data-mode="PORTRAIT">Portrait</button>
       <button class="mode" data-mode="MACRO">Macro</button>
       <button class="mode" data-mode="NIGHT">Night</button>
@@ -300,11 +329,11 @@ function icons(root=document){root.querySelectorAll('[data-icon]').forEach(el=>{
 /* ---------- State ---------- */
 const RATIO={'3:4':3/4,'9:16':9/16,'1:1':1};
 const RATIO_ORDER=['3:4','9:16','1:1'];
-const MODES={PHOTO:'Photo',PORTRAIT:'Portrait',MACRO:'Macro',NIGHT:'Night',VIDEO:'Video'};
+const MODES={PHOTO:'Photo',PORTRAIT:'Portrait',MACRO:'Macro',NIGHT:'Night',VIDEO:'Video',DIRECT:'AI Director'};
 const GUIDES={thirds:'Rule of thirds',golden:'Golden ratio',centre:'Centre cross',symmetry:'Symmetry',leading:'Leading lines',portrait:'Portrait frame',landscape:'Landscape'};
 const TIMERS=[0,3,10];
 const KEY='lens-v7-prefs';
-const DEF={facing:'environment',ratio:'3:4',zoom:1,mode:'PHOTO',timer:0,flash:false,ev:0,guide:'none',opacity:0.75,hist:false,warn:false,level:false,mirror:true,burst:false,watermark:false,clean:false,haptics:true,ai:false};
+const DEF={facing:'environment',ratio:'3:4',zoom:1,mode:'PHOTO',timer:0,flash:false,ev:0,guide:'none',opacity:0.75,hist:false,warn:false,level:false,mirror:true,burst:false,watermark:false,clean:false,haptics:true,ai:false,filter:'Original',format:'image/jpeg',size:4096,vres:720,fps:30,audio:false,sound:false};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 S.ai=false;S.level=false;
@@ -362,11 +391,14 @@ function drawGuides(){
 function camFail(msg){$('camErrorText').textContent=msg;$('camError').hidden=false}
 function hideCamError(){$('camError').hidden=true}
 function stopStream(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null}
-async function startCamera(){
+let starting=null;
+function startCamera(){return starting||(starting=openCamera().finally(()=>starting=null))}
+async function openCamera(){
+  const want=S.facing;setTimeout(()=>{if(want!==S.facing)startCamera()},900);
   stopStream();hideCamError();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return camFail('The camera needs Safari on a secure https page. Open your GitHub Pages address.');
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1440}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:4032},height:{ideal:3024},frameRate:{ideal:S.fps}},audio:false});
   }catch(e){
     if(e.name==='NotAllowedError'||e.name==='SecurityError')return camFail('Camera access is blocked. In iPhone Settings › Safari › Camera, allow it, then tap Try again.');
     try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
@@ -384,12 +416,14 @@ async function startCamera(){
 function updateVideoTransform(){
   const z=hwZoom?1:S.zoom;
   cam.style.transform=`scale(${z}) scaleX(${isMirror()?-1:1})`;
-  cam.style.filter=(!hwEV&&S.ev)?`brightness(${(2**(S.ev*.5)).toFixed(3)})`:'';
+  const f=FILTERS[S.filter]||FILTERS.Original;
+  cam.style.filter=`saturate(${f[0]}) brightness(${!hwEV&&S.ev?2**(S.ev*.5):1}) contrast(${f[1]})`;
+  $('tint').style.background=`rgb(${f.slice(2).map(v=>v*255)})`;
 }
 function applyZoom(z,silent){
   const lo=hwZoom?hwZoom.min:1,hi=hwZoom?Math.min(hwZoom.max,6):4;
   S.zoom=clamp(+z,lo,hi);
-  if(hwZoom&&track)track.applyConstraints({advanced:[{zoom:S.zoom}]}).catch(()=>{});
+  pushHW();
   updateVideoTransform();
   $$('.zoom').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.zoom-S.zoom)<.06));
   $('zoomRead').textContent=S.zoom.toFixed(1)+'×'+(hwZoom?'':' digital');
@@ -397,7 +431,7 @@ function applyZoom(z,silent){
 }
 function setEV(v,silent){
   S.ev=Math.round(clamp(+v,-2,2)*10)/10;
-  if(hwEV&&track)track.applyConstraints({advanced:[{exposureCompensation:clamp(S.ev,hwEV.min,hwEV.max)}]}).catch(()=>{});
+  pushHW();
   $('ev').value=S.ev;$('evVal').textContent=(S.ev>0?'+':'')+S.ev.toFixed(1);
   updateVideoTransform();
   if(!silent)savePrefs();
@@ -687,33 +721,47 @@ function toggleAI(force){
 function gain(x,w,h,g){const im=x.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){d[i]=Math.min(255,d[i]*g);d[i+1]=Math.min(255,d[i+1]*g);d[i+2]=Math.min(255,d[i+2]*g)}x.putImageData(im,0,0)}
 function mark(x,w,h){x.save();const s=Math.max(14,w*.032);x.font=`600 ${s}px -apple-system,system-ui,sans-serif`;x.textAlign='right';x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=s*.4;x.fillStyle='rgba(255,255,255,.9)';x.fillText('LENS AI',w-s*.9,h-s*.8);x.restore()}
 function flashScreen(){$('flashScreen').animate([{opacity:0},{opacity:.95,offset:.25},{opacity:0}],{duration:360})}
-async function torch(on){try{await track.applyConstraints({advanced:[{torch:on}]})}catch{}}
+let torchOn=false,hwT=0;
+async function torch(on){torchOn=on;await sendHW()}
+function pushHW(){clearTimeout(hwT);hwT=setTimeout(sendHW,80)}
+async function sendHW(){if(!track)return;const c={};if(hwZoom)c.zoom=S.zoom;if(hwEV)c.exposureCompensation=clamp(S.ev,hwEV.min,hwEV.max);if(torchOK)c.torch=torchOn;if(Object.keys(c).length)try{await track.applyConstraints({advanced:[c]})}catch{}}
 async function countdown(n){
   counting=true;const el=$('count');
   for(let i=n;i>0&&counting;i--){el.textContent=i;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');buzz(6);await sleep(1000)}
   el.textContent='';const ok=counting;counting=false;return ok;
 }
+let busy=false;
 async function capture(){
-  if(!cam.videoWidth){toast('Camera is still starting');return}
-  if(S.timer&&!await countdown(S.timer))return;
-  if(S.flash){if(torchOK){await torch(true);await sleep(250)}else flashScreen()}
-  const n=S.burst?3:1;
-  for(let i=0;i<n;i++){await snap();if(i<n-1)await sleep(330)}
-  if(S.flash&&torchOK)torch(false);
+  if(busy)return;
+  if(!cam.videoWidth){toast('Camera is still starting');cam.play().catch(()=>{});return}
+  busy=true;
+  try{
+    if(S.timer&&!await countdown(S.timer))return;
+    if(S.flash){if(torchOK){await torch(true);await sleep(250)}else flashScreen()}
+    if(S.mode==='DIRECT')await finish(await smartShot());
+    else for(let i=0;i<(S.burst?3:1);i++){await finish(renderFrame());await sleep(200)}
+  }catch{toast('Could not take that photo. Try again')}
+  finally{busy=false;if(torchOn)torch(false)}
 }
-async function snap(){
-  const r=cropRect();let cw=Math.round(r.sw),ch=Math.round(r.sh);
-  const k=Math.min(1,2200/Math.max(cw,ch));cw=Math.round(cw*k);ch=Math.round(ch*k);
-  const c=document.createElement('canvas');c.width=cw;c.height=ch;
-  const x=c.getContext('2d');
-  drawCrop(x,cw,ch,isMirror());
-  if(!hwEV&&S.ev)gain(x,cw,ch,2**(S.ev*.5));
-  if(S.watermark)mark(x,cw,ch);
-  const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.94));
-  if(!blob){toast('Could not save that photo');return}
-  addShot(blob,'photo');
-  shutterFx();buzz(18);
+function renderFrame(max=S.size){
+  const r=cropRect(),k=Math.min(1,max/Math.max(r.sw,r.sh));
+  const c=document.createElement('canvas');c.width=Math.round(r.sw*k);c.height=Math.round(r.sh*k);
+  drawCrop(c.getContext('2d'),c.width,c.height,isMirror());return c;
 }
+async function finish(c){
+  const x=c.getContext('2d'),w=c.width,h=c.height,[sat,con,tr,tg,tb]=FILTERS[S.filter]||FILTERS.Original,g=!hwEV&&S.ev?2**(S.ev*.5):1;
+  if(S.filter!=='Original'||g!==1){
+    const im=x.getImageData(0,0,w,h),d=im.data,T=[tr,tg,tb];
+    for(let i=0;i<d.length;i+=4){const l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];for(let j=0;j<3;j++)d[i+j]=(((l+(d[i+j]-l)*sat)*g-128)*con+128)*T[j]}
+    x.putImageData(im,0,0);
+  }
+  if(S.watermark)mark(x,w,h);
+  const blob=await new Promise(res=>c.toBlob(res,S.format,.95));
+  if(!blob)return toast('Could not save that photo');
+  addShot(blob,'photo');shutterFx();click();buzz(18);
+}
+let ac=null;
+function click(){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1500;g.gain.setValueAtTime(.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}catch{}}
 function shutterFx(){
   const p=document.createElement('span');p.className='pulse';$('shutter').append(p);p.addEventListener('animationend',()=>p.remove());
 }
@@ -748,24 +796,30 @@ function flyToGallery(url){
 }
 
 /* Video: records the cropped frame at the chosen ratio, no sound */
-function startRec(){
+let mic=null,recBusy=false;
+async function startRec(){
+  if(recording||recBusy)return;recBusy=true;
+  if(S.audio)try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch{toast('Microphone blocked. Recording without sound')}
+  recBusy=false;
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('Video recording is not available in this browser');return}
-  const cw=720,ch=Math.round(720/frame.r);
+  const cw=S.vres,ch=Math.round(S.vres/frame.r/2)*2;
   const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const x=cv.getContext('2d');
   const type=['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-  try{rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type}:{})}catch{toast('Could not start recording');return}
+  const out=cv.captureStream(S.fps);if(mic)mic.getAudioTracks().forEach(t=>out.addTrack(t));
+  try{rec=new MediaRecorder(out,type?{mimeType:type}:{})}catch{toast('Could not start recording');return}
   recChunks=[];
   rec.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
   rec.onstop=()=>{const b=new Blob(recChunks,{type:rec.mimeType||'video/mp4'});if(b.size)addShot(b,'video')};
   rec.start(500);recording=true;recStart=performance.now();
   setRecUI(true);buzz(20);
-  const loop=()=>{if(!recording)return;drawCrop(x,cw,ch,isMirror());if(S.watermark)mark(x,cw,ch);recRAF=requestAnimationFrame(loop)};
+  const loop=()=>{if(!recording)return;drawCrop(x,cw,ch,isMirror());const f=FILTERS[S.filter];x.save();if(f[0]===0){x.globalCompositeOperation='saturation';x.fillStyle='#000';x.fillRect(0,0,cw,ch)}x.globalCompositeOperation='multiply';x.fillStyle=`rgb(${f.slice(2).map(v=>v*255)})`;x.fillRect(0,0,cw,ch);x.restore();if(S.watermark)mark(x,cw,ch);recRAF=requestAnimationFrame(loop)};
   loop();
   recTimer=setInterval(()=>{$('modeLabel').textContent='REC '+fmt((performance.now()-recStart)/1000)},250);
 }
 function stopRec(){
   recording=false;cancelAnimationFrame(recRAF);clearInterval(recTimer);
   try{rec.stop()}catch{}
+  if(mic){const m=mic;mic=null;setTimeout(()=>m.getTracks().forEach(t=>t.stop()),300)}
   setRecUI(false);$('modeLabel').textContent=MODES[S.mode].toUpperCase();
 }
 function setRecUI(on){
@@ -780,6 +834,7 @@ function applyMode(m,announce){
   $$('.mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   moveInd();
   $('modeLabel').textContent=MODES[m].toUpperCase();
+  direct(m==='DIRECT');
   $('shutter').classList.toggle('video',m==='VIDEO');
   if(announce){
     buzz(6);
@@ -842,6 +897,7 @@ function closeSheet(){
 }
 const tile=(k,label,ic)=>`<button class="tile stag" data-k="${k}" aria-pressed="false">${svg(ic)}<b>${label}</b></button>`;
 const HTML={
+  filters(){return `<div class="tiles">`+Object.keys(FILTERS).map(n=>`<button class="tile stag ${S.filter===n?'on':''}" data-filter="${n}"><b>${n}</b></button>`).join('')+`</div>`},
   tools(){
     const tabs=`<div class="seg">${['Compose','Light','Extras'].map(t=>`<button data-tab="${t}" class="${toolsTab===t?'on':''}">${t}</button>`).join('')}</div>`;
     if(toolsTab==='Compose')return tabs+`<p class="hint">Tap a guide to show it. Tap again to hide it. Only one composition guide shows at a time.</p><div class="tiles">`+
@@ -868,12 +924,14 @@ const HTML={
     if(!gallery.length)return `<p class="hint">No photos yet. Shots you take appear here for this visit to the app.</p>`;
     return `<div class="gridlist">`+gallery.map((g,i)=>{
       const media=g.kind==='video'?`<video muted playsinline src="${g.url}"></video>`:`<img alt="" src="${g.url}">`;
-      const name=`lens-ai-${g.kind==='video'?'video':'photo'}-${i+1}.${g.kind==='video'?'mp4':'jpg'}`;
+      const name=`lens-ai-${g.kind==='video'?'video':'photo'}-${i+1}.${g.blob.type.includes('webm')?'webm':g.kind==='video'?'mp4':g.blob.type==='image/png'?'png':'jpg'}`;
       return `<div class="gitem stag">${media}<div class="gacts"><a href="${g.url}" download="${name}">Save</a><button data-del="${g.id}">Delete</button></div></div>`;
     }).join('')+`</div><p class="note">Photos stay in this visit only. Save each one to your Photos app before you close LENS AI.</p>`;
   },
   settings(){
     return `<div class="row"><span>Haptic feedback</span><button class="switch ${S.haptics?'on':''}" data-act="haptic" aria-label="Haptics"></button></div>
+    ${[['Photo format','format',[['image/jpeg','JPEG'],['image/png','PNG']]],['Photo size','size',[[4096,'Largest'],[2200,'Medium'],[1280,'Small']]],['Video quality','vres',[[720,'720p'],[1080,'1080p']]],['Frame rate','fps',[[30,'30 fps'],[60,'60 fps']]]].map(([l,k,o])=>`<div class="row"><span>${l}</span><select data-set="${k}">${o.map(([v,n])=>`<option value="${v}" ${String(S[k])===String(v)?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}
+    ${[['Record sound','audio'],['Shutter sound','sound'],['Mirror front camera','mirror'],['Histogram','hist'],['Light warnings','warn']].map(([l,k])=>`<div class="row"><span>${l}</span><button class="switch ${S[k]?'on':''}" data-flag="${k}" aria-label="${l}"></button></div>`).join('')}
     <div class="row"><span>AI model</span><span style="font-size:13px;color:#bdf8ff">${({off:'Not loaded',loading:'Loading…',ready:'Ready',failed:'Needs internet'})[modelState]}</span></div>
     <div class="row"><span>Camera</span><span style="font-size:13px;color:#bdf8ff">${track?'Live':'Not started'}</span></div>
     <button class="wide" data-act="restart">Restart camera</button>
@@ -884,10 +942,10 @@ const HTML={
 };
 function renderSheet(n){
   openName=n;
-  $('sheetTitle').textContent={tools:'Tools',ai:'AI Director',gallery:'Gallery',settings:'Settings'}[n];
+  $('sheetTitle').textContent={tools:'Tools',ai:'AI Director',gallery:'Gallery',settings:'Settings',filters:'Filters'}[n];
   const body=$('sheetBody');
   body.scrollTop=0;
-  body.innerHTML=HTML[n]();
+  dShown='';body.innerHTML=HTML[n]();
   let i=0;$$('.stag',body).forEach(el=>el.style.setProperty('--i',i++));
   icons(body);
   updateTileStates();
@@ -963,6 +1021,8 @@ $('tags').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b
 
 /* Sheet body: one delegated handler */
 $('sheetBody').addEventListener('click',e=>{
+  const fl=e.target.closest('[data-flag],[data-filter]');
+  if(fl){if(fl.dataset.filter){setFilter(fl.dataset.filter);renderSheet('filters')}else{S[fl.dataset.flag]=!S[fl.dataset.flag];savePrefs();updateVideoTransform();refreshChrome();renderSheet('settings')}return}
   const t=e.target.closest('[data-tab],[data-k],[data-del],[data-act]');
   if(!t)return;
   if(t.dataset.tab){toolsTab=t.dataset.tab;renderSheet('tools');return}
@@ -1020,7 +1080,96 @@ function onOrient(e){
   l.classList.toggle('ok',Math.abs(roll)<1.5);
 }
 
+/* ---------- Filters: saturation, contrast, r, g, b ---------- */
+var FILTERS;
+function setFilter(n){S.filter=n;updateVideoTransform();savePrefs();toast(n+' filter')}
+/* ---------- AI Director ---------- */
+let plan=null,saved=null,seenN=0,locked=0;
+const PLANS=[
+ [/led|neon|night|light|city|firework/,{name:'Night lights',ev:-1.2,filter:'Vivid',shot:'still',find:'lights',tip:'Exposure lowered to keep the lights rich'}],
+ [/train|car|traffic|waterfall|motion|trail|blur|slow/,{name:'Slow shutter, 1s',ev:-.3,filter:'Original',shot:'long',find:['train','car','bus','truck','motorcycle'],tip:'Hold very still or lean on something'}],
+ [/sport|action|run|jump|dog|cat|bird|fast|freeze|kid/,{name:'Action, sharpest of 6',ev:0,filter:'Original',shot:'fast',find:['person','dog','cat','bird','horse','sports ball'],tip:'Press just before the peak moment'}],
+ [/portrait|person|selfie|face|friend/,{name:'Portrait',ev:.2,filter:'Warm',shot:'fast',find:['person'],tip:'Turn them toward the light'}],
+ [/food|meal|cake|drink|coffee/,{name:'Food',ev:.3,filter:'Warm',shot:'fast',find:['pizza','cake','sandwich','bowl','donut','cup','wine glass'],tip:'Try a 45° angle'}],
+ [/sunset|landscape|sky|beach|mountain/,{name:'Scenery',ev:-.4,filter:'Vivid',shot:'still',find:null,tip:'Put the horizon on a third'}]];
+function setup(){
+  const q=$('want').value.toLowerCase();
+  let p=PLANS.find(x=>x[0].test(q));
+  if(!p){const l=dets.map(d=>d.label);p=lastM&&lastM.mean<70?PLANS[0]:l.includes('train')?PLANS[1]:l.includes('person')?PLANS[3]:null}
+  plan={...(p?p[1]:{name:'Balanced',ev:0,filter:'Original',shot:'fast',find:null,tip:'Hold steady'})};
+  if(/trail/.test(q))plan.trail=true;
+  seenN=0;locked=0;applyZoom(1,true);setEV(plan.ev,true);setFilter(plan.filter);
+  $('dirMsg').textContent=`${plan.name}. ${plan.tip}.`;$('want').blur();
+}
+function direct(on){
+  if(!$('dir'))return;
+  const was=document.body.classList.contains('direct');
+  document.body.classList.toggle('direct',on);$('dir').classList.toggle('on',on);
+  if(on&&!was){saved={ev:S.ev,filter:S.filter,zoom:S.zoom,ai:S.ai};if(!S.ai)toggleAI(true);plan=null}
+  if(!on&&was&&saved){plan=null;S.filter=saved.filter;setEV(saved.ev,true);applyZoom(saved.zoom,true);if(!saved.ai)toggleAI(false)}
+}
+function brightSpot(){
+  const im=grab();if(!im)return null;let x0=1,y0=1,x1=0,y1=0,n=0;
+  for(let i=0;i<im.g.length;i++)if(im.g[i]>205){const x=(i%im.w)/im.w,y=(i/im.w|0)/im.h;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);n++}
+  return n>im.g.length*.002?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null;
+}
+function directTick(){
+  if(S.mode!=='DIRECT'||!plan||!plan.find||busy||openName||document.hidden)return;
+  const t=plan.find==='lights'?brightSpot():dets.filter(d=>plan.find.includes(d.label)).sort((a,b)=>b.w*b.h-a.w*a.h)[0];
+  if(!t){seenN=0;if(locked&&++locked>6){locked=0;applyZoom(1,true)}$('shutter').classList.remove('ready');return}
+  if(locked){locked=1;$('shutter').classList.add('ready');return}
+  if(++seenN<3)return;
+  const half=Math.max(Math.abs(t.x+t.w/2-.5)+t.w/2,Math.abs(t.y+t.h/2-.5)+t.h/2);
+  const k=clamp(.45/half,1,3/S.zoom);
+  if(k>1.15){applyZoom(S.zoom*k,true);$('dirMsg').textContent=`Found your shot. Zoomed to ${S.zoom.toFixed(1)}×.`}
+  else $('dirMsg').textContent=half>.42&&t.w<.6?'Centre the subject so I can zoom in.':'Framing looks good. Take the shot.';
+  if(k>1.15||half<=.42){locked=1;buzz(10)}
+}
+async function smartShot(){
+  const type=plan?plan.shot:'fast';
+  if(type==='still')return renderFrame();
+  if(type==='long'){
+    const out=renderFrame(1600),x=out.getContext('2d');$('dirMsg').textContent='Exposing… hold still.';
+    const end=performance.now()+1000;let n=1;
+    while(performance.now()<end){await sleep(45);const f=renderFrame(1600);n++;x.globalCompositeOperation=plan.trail?'lighten':'source-over';x.globalAlpha=plan.trail?1:1/n;x.drawImage(f,0,0,out.width,out.height)}
+    x.globalAlpha=1;x.globalCompositeOperation='source-over';$('dirMsg').textContent='Long exposure saved.';return out;
+  }
+  let best,score=-1;
+  for(let i=0;i<6;i++){const f=renderFrame(),im=grab(),v=im?analyse(im).lapVar:0;if(v>score){score=v;best=f}await sleep(70)}
+  return best;
+}
+$('go').addEventListener('click',setup);
+$('want').addEventListener('keydown',e=>{if(e.key==='Enter')setup()});
+setInterval(directTick,500);
+
+/* ---------- Touch, gestures and motion ---------- */
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  b.classList.add('press');
+  const up=()=>{b.classList.remove('press');['pointerup','pointercancel'].forEach(n=>removeEventListener(n,up))};
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  if(!reduced()){const r=document.createElement('i');r.className='ripple';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.append(r);r.animate([{transform:'scale(0)',opacity:.8},{transform:'scale(4)',opacity:0}],450).onfinish=()=>r.remove()}
+},{passive:true});
+const ORDER=()=>$$('.mode').map(b=>b.dataset.mode);
+const setMode=m=>{if(!recording&&!busy&&m&&m!==S.mode)applyMode(m,true)};
+function drag(el,move,end){
+  let p=null;
+  el.addEventListener('pointerdown',e=>{p=e.isPrimary&&!e.target.closest('input,select')?{x:e.clientX,y:e.clientY,z:S.zoom,moved:false}:null});
+  el.addEventListener('pointermove',e=>{if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(!p.moved&&Math.hypot(dx,dy)>10){p.moved=true;el.setPointerCapture(e.pointerId)}if(p.moved&&move)move(dx,dy,p,e)});
+  el.addEventListener('pointerup',e=>{if(p&&p.moved&&end)end(e.clientX-p.x,e.clientY-p.y,e);p=null});
+  el.addEventListener('pointercancel',()=>p=null);
+}
+drag($('modes'),(dx,dy,p,e)=>{const r=$('modes').getBoundingClientRect(),i=$('modeInd');i.style.transform=`translateX(${clamp(e.clientX-r.left-i.offsetWidth/2,0,r.width-i.offsetWidth)}px)`},
+ (dx,dy,e)=>{const r=$('modes').getBoundingClientRect(),l=$$('.mode');setMode(l[clamp((e.clientX-r.left)/r.width*l.length|0,0,l.length-1)].dataset.mode);moveInd()});
+drag($('stage'),null,(dx,dy)=>{if(pinch||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy))return;const o=ORDER();setMode(o[o.indexOf(S.mode)+(dx<0?1:-1)])});
+drag($('zoomRow'),(dx,dy,p)=>applyZoom(p.z*2**(dx/130),true),savePrefs);
+drag($('sheet').querySelector('.sheet-head'),(dx,dy)=>$('sheet').style.translate=`0 ${Math.max(0,dy)}px`,(dx,dy)=>{$('sheet').style.translate='';if(dy>80)closeSheet()});
+let tap=0;$('stage').addEventListener('click',e=>{if(e.target.closest('button'))return;if(e.timeStamp-tap<300)$('bFlip').click();tap=e.timeStamp});
+const fb=document.createElement('button');fb.className='glass pill';fb.innerHTML=svg('eye')+'<em>Filters</em>';fb.onclick=()=>openSheet('filters');$('quick').insertBefore(fb,$('bTools'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){counting=false;if(recording)stopRec()}else cam.play().catch(()=>{})});
+
 /* ---------- Start up ---------- */
+FILTERS={Original:[1,1,1,1,1],Vivid:[1.4,1.1,1,1,1],Warm:[1.1,1,1,.94,.83],Cool:[1.05,1,.84,.94,1],Film:[.8,.92,1,.97,.9],Mono:[0,1,1,1,1],Noir:[0,1.35,1,1,1]};
 icons();
 $('ev').value=S.ev;$('evVal').textContent=(S.ev>0?'+':'')+S.ev.toFixed(1);
 applyMode(S.mode,false);

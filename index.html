@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="LENS AI">
 <meta name="theme-color" content="#04365a">
-<title>LENS AI V9</title>
+<title>LENS AI V10</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -234,6 +234,18 @@ body.menu #quick{transform:none;opacity:1;visibility:visible}
 #dir:has(#want:focus){bottom:auto;top:calc(env(safe-area-inset-top,0px) + 60px)}
 #ideas{margin-bottom:6px}#ideas .glass{padding:7px 12px}
 #top #bAI{position:absolute;left:50%;margin-left:-20px;top:calc(env(safe-area-inset-top,0px) + 11px)}
+
+/* v10 clear glass */
+:root{--ice:#fff;--aqua:#fff}
+*,button,input,select{font-family:"Aptos Black","Aptos",-apple-system,system-ui,sans-serif!important;font-weight:900!important}
+.glass,.tile,.zoom,.chip,#dir,#sheet,#expBar,#quick,#toast,#warn,#camError,.wide,.shots li,.gacts a,.gacts button,select{color:#fff!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.2)!important;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#sheet{background:rgba(40,40,44,.55)!important}
+.glass.on,.tile.on,.zoom.on,.seg button.on{background:rgba(255,255,255,.85)!important;color:#000!important;text-shadow:none;box-shadow:none!important}
+.switch.on{background:#34c759}.seg,#want{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25)}
+.bar i{background:#fff;box-shadow:none}.hint,.note{color:#ddd}#sheetTitle{text-shadow:none}
+.gl,#focus{filter:none;box-shadow:none}
+#aiFrame{position:absolute;z-index:5;pointer-events:none;border:2px solid #fff;border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);opacity:0;transition:.4s cubic-bezier(.22,1,.36,1)}
+#aiFrame.on{opacity:1}
 </style>
 </head>
 <body>
@@ -247,6 +259,7 @@ body.menu #quick{transform:none;opacity:1;visibility:visible}
     <canvas id="hist" width="120" height="48" hidden></canvas>
     <div id="warn"></div>
     <div id="focus"></div>
+    <div id="aiFrame"></div>
     <div id="flashScreen"></div>
     <div id="count"></div>
     <div id="camError" hidden><p id="camErrorText"></p><button class="glass wide" id="retry">Try again</button></div>
@@ -271,7 +284,7 @@ body.menu #quick{transform:none;opacity:1;visibility:visible}
     <div class="ctext"><small>AI DIRECTOR</small><p id="coachTip">Starting…</p><div id="coachSeen"></div></div>
   </section>
 
-  <div id="dir"><div class="fchips" id="ideas"><button class="glass" data-q="">✨ Auto</button><button class="glass" data-q="night led lights">LED night</button><button class="glass" data-q="night light trails">Light trails</button><button class="glass" data-q="train motion blur">Train blur</button><button class="glass" data-q="portrait">Portrait</button><button class="glass" data-q="food">Food</button><button class="glass" id="why">Tips &amp; score</button></div><div id="dirRow"><input id="want" placeholder="Night photo, focus on the LED lights" aria-label="Describe your photo" enterkeyhint="go"><button class="glass" id="go">Set up</button></div><p id="dirMsg">Describe the photo you want, or leave it blank and I’ll judge the scene.</p></div>
+  <div id="dir"><div class="fchips" id="ideas"><button class="glass" data-q="">✨ Auto</button><button class="glass" data-q="night led lights">LED night</button><button class="glass" data-q="night light trails">Light trails</button><button class="glass" data-q="train motion blur">Train blur</button><button class="glass" data-q="portrait">Portrait</button><button class="glass" data-q="food">Food</button><button class="glass on" id="frameBtn">Frame</button><button class="glass" id="why">Tips &amp; score</button></div><div id="dirRow"><input id="want" placeholder="Night photo, focus on the LED lights" aria-label="Describe your photo" enterkeyhint="go"><button class="glass" id="go">Set up</button></div><p id="dirMsg">Describe the photo you want, or leave it blank and I’ll judge the scene.</p></div>
   <div id="expBar"><span data-icon="sun"></span><input id="ev" type="range" min="-2" max="2" step="0.1" value="0" aria-label="Exposure"><b id="evVal">0.0</b></div>
   <div id="tags"></div>
 
@@ -681,7 +694,7 @@ function drawHist(M){
   c.hidden=!S.hist;
   if(!S.hist)return;
   const x=c.getContext('2d');x.clearRect(0,0,120,48);
-  const m=Math.max(...M.hist)||1;x.fillStyle='#8ff9ff';
+  const m=Math.max(...M.hist)||1;x.fillStyle='#fff';
   M.hist.forEach((v,i)=>{const hh=v/m*44;x.fillRect(i*3.75,48-hh,3,hh)});
 }
 function updateCoach(M,ev){
@@ -709,7 +722,7 @@ function drawAI(now){
     const X=frame.x+t.x*frame.w,Y=frame.y+t.y*frame.h,Wd=t.w*frame.w,Hd=t.h*frame.h;
     const cx=X+Wd/2,cy=Y+Hd/2,s=1+.16*(1-appear);
     const bw=Wd*s/2,bh=Hd*s/2,k=Math.max(10,Math.min(bw,bh)*.42);
-    x.globalAlpha=alpha;x.strokeStyle='#8ff9ff';x.lineWidth=2.2;x.shadowColor='#37e6ff';x.shadowBlur=12;
+    x.globalAlpha=alpha;x.strokeStyle='#fff';x.lineWidth=2.2;x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=12;
     x.beginPath();
     for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
       const px=cx+sx*bw,py=cy+sy*bh;
@@ -720,7 +733,7 @@ function drawAI(now){
     const label=`${t.label} ${Math.round(t.score*100)}%`;
     x.font='600 11px -apple-system,system-ui,sans-serif';
     const tw=x.measureText(label).width+14;
-    x.fillStyle='rgba(2,40,66,.78)';x.strokeStyle='rgba(190,250,255,.7)';x.lineWidth=1;
+    x.fillStyle='rgba(40,40,44,.6)';x.strokeStyle='rgba(190,250,255,.7)';x.lineWidth=1;
     const lx=cx-tw/2,ly=Y-24;
     x.beginPath();x.roundRect?x.roundRect(lx,ly,tw,18,9):x.rect(lx,ly,tw,18);x.fill();x.stroke();
     x.fillStyle='#eafcff';x.fillText(label,lx+7,ly+12.5);
@@ -760,7 +773,7 @@ async function capture(){
   try{
     if(S.timer&&!await countdown(S.timer))return;
     if(S.flash){if(torchOK){await torch(true);await sleep(250)}else flashScreen()}
-    if(S.mode==='DIRECT')await finish(await smartShot());
+    if(S.mode==='DIRECT'){const b=box;await finish(cropTo(await smartShot(),b))}
     else for(let i=0;i<(S.burst?3:1);i++){await finish(renderFrame());await sleep(200)}
   }catch{toast('Could not take that photo. Try again')}
   finally{busy=false;if(torchOn)torch(false)}
@@ -1132,7 +1145,7 @@ function direct(on){
   if(!$('dir'))return;
   const was=document.body.classList.contains('direct');
   document.body.classList.toggle('direct',on);$('dir').classList.toggle('on',on);
-  if(on&&!was){saved={ev:S.ev,filter:S.filter,zoom:S.zoom,ai:S.ai};if(!S.ai)toggleAI(true);plan=null}
+  if(on&&!was){saved={ev:S.ev,filter:S.filter,zoom:S.zoom,ai:S.ai};if(!S.ai)toggleAI(true);plan=null;setTimeout(setup,600)}
   if(!on&&was&&saved){plan=null;S.filter=saved.filter;setEV(saved.ev,true);applyZoom(saved.zoom,true);if(!saved.ai)toggleAI(false)}
 }
 function brightSpot(){
@@ -1140,17 +1153,29 @@ function brightSpot(){
   for(let i=0;i<im.g.length;i++)if(im.g[i]>205){const x=(i%im.w)/im.w,y=(i/im.w|0)/im.h;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);n++}
   return n>im.g.length*.002?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null;
 }
+let box=null,useFrame=true;
+function subject(){
+  if(plan.find==='lights'){const b=brightSpot();if(b)return b}
+  const list=dets.filter(d=>!Array.isArray(plan.find)||plan.find.includes(d.label));
+  const d=(list.length?list:dets).slice().sort((a,b)=>b.w*b.h-a.w*a.h)[0];
+  if(d)return d;
+  const M=lastM;if(!M||M.coverage<.04||M.coverage>.7)return null;
+  const n=Math.sqrt(M.coverage);return{x:M.subj.x-n/2,y:M.subj.y-n/2,w:n,h:n};
+}
 function directTick(){
-  if(S.mode!=='DIRECT'||!plan||!plan.find||busy||openName||document.hidden)return;
-  const t=plan.find==='lights'?brightSpot():dets.filter(d=>plan.find.includes(d.label)).sort((a,b)=>b.w*b.h-a.w*a.h)[0];
-  if(!t){seenN=0;if(locked&&++locked>6){locked=0;applyZoom(1,true)}$('shutter').classList.remove('ready');return}
-  if(locked){locked=1;$('shutter').classList.add('ready');return}
-  if(++seenN<3)return;
-  const half=Math.max(Math.abs(t.x+t.w/2-.5)+t.w/2,Math.abs(t.y+t.h/2-.5)+t.h/2);
-  const k=clamp(.45/half,1,3/S.zoom);
-  if(k>1.15){applyZoom(S.zoom*k,true);$('dirMsg').textContent=`Found your shot. Zoomed to ${S.zoom.toFixed(1)}×.`}
-  else $('dirMsg').textContent=half>.42&&t.w<.6?'Centre the subject so I can zoom in.':'Framing looks good. Take the shot.';
-  if(k>1.15||half<=.42){locked=1;buzz(10)}
+  const el=$('aiFrame'),t=S.mode==='DIRECT'&&plan&&useFrame&&!openName?subject():null;
+  if(!t){box=null;el.classList.remove('on');$('shutter').classList.remove('ready');return}
+  if(busy)return;
+  const k=clamp(Math.max(t.w,t.h)*1.5,.55,.94),mid=(p,len)=>{const c=p+len/2,o=Math.abs(c-.5)<.08?0:(c<.5?k/6:-k/6);return clamp(c+o-k/2,0,1-k)};
+  const n={x:mid(t.x,t.w),y:mid(t.y,t.h),k};
+  if(!box||Math.hypot(n.x-box.x,n.y-box.y,n.k-box.k)>.04){box=n;buzz(4)}
+  Object.assign(el.style,{left:frame.x+box.x*frame.w+'px',top:frame.y+box.y*frame.h+'px',width:box.k*frame.w+'px',height:box.k*frame.h+'px'});
+  el.classList.add('on');$('shutter').classList.add('ready');
+}
+function cropTo(c,b){
+  if(!b)return c;
+  const o=document.createElement('canvas');o.width=Math.round(c.width*b.k);o.height=Math.round(c.height*b.k);
+  o.getContext('2d').drawImage(c,c.width*b.x,c.height*b.y,o.width,o.height,0,0,o.width,o.height);return o;
 }
 async function smartShot(){
   const type=plan?plan.shot:'fast';
@@ -1167,7 +1192,7 @@ async function smartShot(){
 }
 $('go').addEventListener('click',setup);
 $('want').addEventListener('keydown',e=>{if(e.key==='Enter')setup()});
-setInterval(directTick,500);
+setInterval(directTick,250);
 
 /* ---------- Touch, gestures and motion ---------- */
 document.addEventListener('pointerdown',e=>{
@@ -1206,7 +1231,7 @@ const menu=o=>{document.body.classList.toggle('menu',o)};
 bMore.onclick=()=>menu(!document.body.classList.contains('menu'));
 $('quick').addEventListener('click',e=>{if(!e.target.closest('#bTimer,#bRatio'))menu(false)});
 $('stage').addEventListener('click',()=>menu(false));
-$('ideas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='why')return openSheet('ai');$('want').value=b.dataset.q;setup()});
+$('ideas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='why')return openSheet('ai');if(b.id==='frameBtn'){useFrame=b.classList.toggle('on');directTick();return}$('want').value=b.dataset.q;setup()});
 function resLabel(){const v=Math.min(cam.videoWidth,cam.videoHeight);bRes.textContent=!v?'…':v>=2160?'4K':v+'p'}
 cam.addEventListener('resize',resLabel);
 function setVideo(k,v){if(recording)return;S[k]=v;savePrefs();startCamera()}
@@ -1229,7 +1254,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!track||
 window.addEventListener('pageshow',()=>{if(!track||track.readyState!=='live')startCamera()});
 startCamera();
 setInterval(tickAnalysis,250);
-setInterval(detectTick,600);
+setInterval(detectTick,350);
 requestAnimationFrame(frameLoop);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

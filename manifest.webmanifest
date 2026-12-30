@@ -1,17 +1,14 @@
 {
-  "name": "LENS AI \u2014 Glass Camera v7",
+  "name": "LENS AI V7",
   "short_name": "LENS AI",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#031b2b",
-  "theme_color": "#087da0",
   "orientation": "portrait",
+  "background_color": "#04365a",
+  "theme_color": "#0a5d8c",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
   ]
 }

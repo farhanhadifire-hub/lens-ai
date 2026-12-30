@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>LENS AI — Glass Camera</title>
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
@@ -23,6 +24,7 @@
   <main class="camera-shell">
     <div class="viewfinder" id="viewfinder">
       <video id="video" autoplay playsinline muted></video>
+      <div id="frame"></div>
       <canvas id="overlay"></canvas>
       <div class="top-indicators">
         <span id="modePill">PHOTO</span><span id="zoomReadout">1.0×</span>
